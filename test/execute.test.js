@@ -38,7 +38,7 @@ const actions = {
     // what another attached, passed on without reading it
     passes: async (exec, { args }) => { const r = await exec.run(args); return { message: 'Passed on.', attachments: r.attachments } },
     // a wrapper of a type not held here, passed on as it came
-    carry: async () => ({ message: 'Carried.', attachments: [{ name: 'a node', type: 'haiccing/base-package-rns/lookup-entry', content: 'AAE=', at: null }] }),
+    carry: async () => ({ message: 'Carried.', attachments: [{ name: 'a peer', type: 'haiccing/base-package-rns/lookup-entry', content: 'AAE=', at: null }] }),
     // a misfit attached beside a write: nothing of it kept
     spoil: async (exec) => { exec.put('main/spoilt.txt', Buffer.from('x')); return { message: 'Wrote it.', attachments: [{ name: 'the text', type: 'avro/string', value: 5 }] } },
     // a job whose answer carries content that is no value of its type
@@ -49,7 +49,7 @@ const actions = {
     // a job passing on a wrapper of a type not held here
     relay: async (exec) => {
       if (exec.resumed) return { message: 'Relayed.', attachments: exec.resumed.attachments }
-      return exec.wait(async () => ({ message: 'Done.', attachments: [{ name: 'a node', type: 'haiccing/base-package-rns/lookup-entry', content: 'AAE=', at: null }] }))
+      return exec.wait(async () => ({ message: 'Done.', attachments: [{ name: 'a peer', type: 'haiccing/base-package-rns/lookup-entry', content: 'AAE=', at: null }] }))
     },
     // a job that attaches; resumed with its value
     job: async (exec) => {
@@ -183,7 +183,7 @@ test('a job waited for: the request parked, the runtime free; resumed with what 
   }
 })
 
-test('attached: a value written as the wrapper, its content the value\'s bytes; handed to an action as a value; one that does not fit fails the request whole', async (t) => {
+test('attached: a value written as the wrapper, its content the value\'s bytes; handed to an action as a value; one that cannot be written fails the request whole', async (t) => {
   const ctx = await mrepo(t)
   const r = await own(ctx, 'note/attach . both')
   // (avro/string: its length, then its text: 0a 'hello')
@@ -194,13 +194,13 @@ test('attached: a value written as the wrapper, its content the value\'s bytes; 
   t.alike(outboxOf(ctx.dir).read(o).value.returned.attachments, [{ name: 'the text', type: 'avro/string', content: 'CmhlbGxv', at: null }], 'sent back as the wrapper')
   const read = await own(ctx, 'note/reads . note/attach .')
   t.alike([read.returned.message, read.returned.attachments], ['It attached the text: hello', [{ name: 'the text', type: 'avro/string', content: 'CmhlbGxv', at: null }]], 'a command run in the execution: what it attached handed as a value; passed on, the wrapper again')
-  for (const [how, why] of [['misfit', 'caused by: not a value of its type: ., expected string'], ['unheld', 'caused by: type not held: haiccing/base-package-note/text']]) {
+  for (const [how, why] of [['misfit', 'caused by: invalid "string": 5'], ['unheld', 'caused by: type not held: haiccing/base-package-note/text']]) {
     const bad = await own(ctx, `note/attach . ${how}`)
     t.alike([bad.returned.status, bad.returned.message, bad.returned.attachments], ['failed', `Failed, nothing of it kept.\nnot attached: the text (${how === 'misfit' ? 'avro/string' : 'haiccing/base-package-note/text'})\n${why}`, []], `${how}: the request failed whole, the place said`)
   }
-  const wrapperIn = { name: 'a node', type: 'haiccing/base-package-rns/lookup-entry', content: 'AAE=', at: null }
+  const wrapperIn = { name: 'a peer', type: 'haiccing/base-package-rns/lookup-entry', content: 'AAE=', at: null }
   t.alike((await own(ctx, 'note/passes . note/carry .')).returned.attachments, [wrapperIn], 'a wrapper of a type not held here, through exec.run: passed on untouched')
-  t.ok(/value not read: a node \(type not held/.test((await own(ctx, 'note/reads . note/carry .')).returned.message), 'its value refused to the action that asks for it, said')
+  t.ok(/value not read: a peer \(type not held/.test((await own(ctx, 'note/reads . note/carry .')).returned.message), 'its value refused to the action that asks for it, said')
   t.alike((await own(ctx, 'note/passes . note/attach .')).returned.attachments, [{ name: 'the text', type: 'avro/string', content: 'CmhlbGxv', at: null }], 'one held here, handed as a value and passed on: carried as it came')
   const before = (await heads(ctx)).main
   const spoilt = await own(ctx, 'note/spoil .')
