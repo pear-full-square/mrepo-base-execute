@@ -183,7 +183,7 @@ test('a job waited for: the request parked, the runtime free; resumed with what 
   }
 })
 
-test('attached: a value written as the wrapper, its content the value\'s bytes; handed to an action as a value; one that does not fit fails the request whole', async (t) => {
+test('attached: a value written as the wrapper, its content the value\'s bytes; handed to an action as a value; one that cannot be written fails the request whole', async (t) => {
   const ctx = await mrepo(t)
   const r = await own(ctx, 'note/attach . both')
   // (avro/string: its length, then its text: 0a 'hello')
