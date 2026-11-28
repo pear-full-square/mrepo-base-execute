@@ -190,7 +190,7 @@ const runtimeView = ctx => Object.freeze({
   dir: ctx.dir ?? null,
   // a request into the mrepo's own inbox, as its storage takes one
   submit: ctx.submit ?? null,
-  answer: ctx.answer ?? null,
+  completedBy: ctx.completedBy ?? null,
   // a command placed as the mrepo's own internal request, the request returned back
   own: ctx.own ?? null,
   branches: async () => (await ctx.backend.listBranches()).map(([b]) => b),
