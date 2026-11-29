@@ -77,8 +77,8 @@ branch is squashed into its target, one commit there; a failure resets instead. 
   Without `ctx.respond` (no runtime) the request fails, saying so. One
   wait a request. A job runs in the runtime's memory, and its output
   stays queued in memory until it is admitted (the runtime's pass,
-  `mrepo-base-request`'s `drain`). A stop admits nothing queued: after
-  a restart the parent stays waiting, with nothing to complete it. The
+  `mrepo-base-request`'s `drain`). After a restart its parent waits
+  for ever: a known issue (`base-docs-hdlc`, `known-issues`). The
   waiting request timing out is the `execute` layer's housekeeping, not
   built.
 - **A command sent on** (`exec.forward(to, command)`, `lib/remote.js`): an
