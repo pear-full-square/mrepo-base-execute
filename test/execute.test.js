@@ -3,7 +3,7 @@ import fs, { mkdtempSync, rmSync, mkdirSync, existsSync } from 'bare-fs'
 import { join } from 'bare-path'
 import { tmpdir } from 'bare-os'
 import { p2pgitBackend, openRepo, writer } from 'mycelium-git'
-import { request, internal, admit, principals, ensure, drop, post, layer, record, asked, returned, outboxOf, inboxOf, nameOf, AUTHOR, PENDING, EXECUTE, DONE, NONE, INBOX, OUTBOX } from 'mrepo-base-request'
+import { request, internal, drain, principals, ensure, drop, post, layer, record, asked, returned, outboxOf, inboxOf, nameOf, AUTHOR, PENDING, EXECUTE, DONE, NONE, INBOX, OUTBOX } from 'mrepo-base-request'
 import { execute, executed, failed, branchOf, LISTED } from '../index.js'
 import { primitiveOf, typeOf } from 'mycelium-avro'
 
@@ -82,7 +82,7 @@ async function mrepo (t, name = 'x') {
   const backend = p2pgitBackend(join(dir, '.git'), { fs })
   await backend.init()
   const ctx = { work, dir, name, uri: `local/${name}`, backend, repo: openRepo(backend), writer: writer(backend), protocols, types }
-  // the runtime's ctx.respond, stood in for: a job's output queued in memory (its drain: pass, below)
+  // the runtime's ctx.respond, stood in for: a job's output queued in memory (drained by drain, in pass below)
   ctx.responses = []
   ctx.respond = (returned, key) => ctx.responses.push({ returned, key })
   for (const b of [PENDING, EXECUTE, DONE]) await ensure(ctx, b)
@@ -90,10 +90,8 @@ async function mrepo (t, name = 'x') {
   return ctx
 }
 const heads = async ctx => Object.fromEntries(await ctx.backend.listBranches())
-// (the runtime's drain stood in for: each job's output admitted under the
-// offset its job reserved, its key that offset, taken off the queue only
-// once admitted)
-const drain = async ctx => { while (ctx.responses?.length) { const { returned, key } = ctx.responses[0]; await admit(ctx, returned, { origin: 'internal', name: nameOf(Number(key)), key }); ctx.responses.shift() } }
+// (the jobs' outputs admitted by the runtime's own drain, mrepo-base-request's
+// drain: each under the offset its job reserved, its key that offset)
 const pass = async ctx => { await post(ctx); await drain(ctx); await request(ctx); await execute(ctx, { actions }); await request(ctx) }
 // the mrepo's own: placed, executed, read from done
 const own = async (ctx, line) => { const { name } = await internal(ctx, line); await pass(ctx); return (await layer(ctx, DONE).read(name)).value }

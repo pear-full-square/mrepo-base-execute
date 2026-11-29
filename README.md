@@ -57,7 +57,12 @@ branch is squashed into its target, one commit there; a failure resets instead. 
   executed again with it: `exec.resumed`, `{ status, message,
   attachments }`, its attachments as values; both go to `request/done`.
   Without `ctx.respond` (no runtime) the request fails, saying so. One
-  wait a request. After a restart a parked request stays waiting.
+  wait a request. A job runs in the runtime's memory, and its output
+  stays queued in memory until it is admitted (the runtime's pass,
+  `mrepo-base-request`'s `drain`). A stop admits nothing queued: after
+  a restart the parent stays waiting, with nothing to complete it. The
+  waiting request timing out is the `execute` layer's housekeeping, not
+  built.
 - **A command sent on** (`exec.forward(to, command)`, `lib/remote.js`): an
   action that finds its position a shortcut sends the command that follows
   to the mrepo linked there, a request of its own dropped into its inbox
