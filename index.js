@@ -237,20 +237,20 @@ export async function execute (ctx, { actions = {} } = {}) {
     // continuation on its branch: taken up by the rule it declared
     // (processing.waiting.resume): resume false, returned with the answer;
     // resume true, executed again with it (exec.resumed), below.
-    if (p.waiting && !p.response) continue
+    if (p.waiting && !p.continuation) continue
     const was = request.processing.waiting
     // (what the job returned, as action code is handed it; what cannot be
     // read fails the request here, said: not the runtime's pass)
     let resumed = null
     if (was?.resume) {
       // catch: the job's answer not read: the request returned failed with why
-      try { resumed = handed(ctx.types ?? null, p.response.returned) } catch (err) {
+      try { resumed = handed(ctx.types ?? null, p.continuation.returned) } catch (err) {
         await written(returned({ ...request, processing: { ...request.processing, waiting: null } }, 'failed', ['Failed, nothing of it kept.', `what the job returned: ${err.message}`, ...causesOf(err).map(c => `caused by: ${c}`)].join('\n')))
         continue
       }
     }
     if (was && !resumed) {
-      const r = p.response
+      const r = p.continuation
       // What was returned there is this request's answer. What happened
       // to it there is that request's own, in that mrepo's request/done:
       // linked (sent), not copied. Its continuation comes back with the
