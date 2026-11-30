@@ -3,7 +3,8 @@ import fs, { mkdtempSync, rmSync, mkdirSync, existsSync } from 'bare-fs'
 import { join } from 'bare-path'
 import { tmpdir } from 'bare-os'
 import { p2pgitBackend, openRepo, writer } from 'mycelium-git'
-import { request, internal, drain, principals, ensure, drop, post, layer, requestRecord, asked, returned, outboxOf, inboxOf, nameOf, AUTHOR, PENDING, EXECUTE, DONE, NONE, INBOX, OUTBOX } from 'mrepo-base-request'
+import { request, internal, drain, principals, ensure, drop, post, layer, requestRecord, asked, returned, outboxOf, inboxOf, AUTHOR, PENDING, EXECUTE, DONE, NONE, INBOX, OUTBOX } from 'mrepo-base-request'
+import { nameOf } from 'mycelium-topic-folder'
 import { execute, executed, failed, branchOf, LISTED } from '../index.js'
 import { primitiveOf, typeOf } from 'mycelium-avro'
 
@@ -137,13 +138,9 @@ test('failed: what stopped it said, its causes; nothing of it kept; an action th
   t.alike((await own(ctx, 'note/nope .')).returned.message, 'Refused, nothing run.\nno action: note nope (attach, both, break, carry, garbled, get, job, later, many, noted, notedLater, old, passes, put, quiet, reads, relay, spoil, there, twice)', 'an action there is none of: refused')
 })
 
-test('from the inbox: refused as it executes while its protocol is not active; active: run, sent back', async (t) => {
+test('from the inbox: nothing of activation, no gate for now: run, sent back', async (t) => {
   const ctx = await mrepo(t)
   const from = { from: 'terminal', reply: '/terminal' }
-  const o = drop(ctx.dir, asked('note/put a hello', from))
-  await pass(ctx)
-  t.alike(outboxOf(ctx.dir).read(o).value.returned, { status: 'failed', message: 'Refused, nothing run.\nnot now: note put (note is not active)', attachments: [] }, 'queued at the door, refused here: the state as it is now')
-  await layer(ctx, 'protocols').put('note', {}, 'Activate note')
   const p = drop(ctx.dir, asked('note/put a hello', from))
   await pass(ctx)
   const back = outboxOf(ctx.dir).read(p)
