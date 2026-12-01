@@ -15,3 +15,4 @@ The tests of mrepo-base-execute, a section per file, each test by its name.
 - executed: a request returned elsewhere handed over as execute hands one; failed: a runtime's error in the request executing
 - exec.xpath: a URI resolved by the runtime's XPath, its XPathRequest; each completed as its request ends, a record of the xpath log
 - exec.xpath: none kept where there is no folder for it, or no checkpoint (git storage)
+- exec.xpath: kept before the request's own record, failed and waiting too; one that cannot be written said in its log, the request as it was

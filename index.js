@@ -17,7 +17,9 @@
 //      stays out of the target's history), then removed (a failure:
 //      removed, nothing squashed)
 //   4. the request returned: done, with what its action says and its
-//      attachments, or failed, with what stopped it; written in its record
+//      attachments, or failed, with what stopped it; written in its record;
+//      before it (waiting, too), the XPathRequests its action made through
+//      exec.xpath kept in the XPath log (keep)
 //      through execute/<number>/request/execute, merged into request/execute
 //      (the request protocol moves it to done, then starts the next
 //      pending)
@@ -96,11 +98,15 @@ import { record } from 'mycelium-topic-folder'
 import { join } from 'bare-path'
 
 
-// The XPath machinery's own layers, and its log of physical queries there
-// (xpath's names; its log is written again when xpath is brought to the
-// request: a step's line holds no query to keep).
+// The XPath machinery's own layers, and its log there: an XPathRequest
+// completed a record (keep, below).
 export const XPATH = 'xpath'
 export const XPATH_LOG = 'xpath/log'
+import { from, ROOT } from 'mycelium-uri'
+import { pass } from './lib/remote.js'
+import { park } from './lib/wait.js'
+import { changes } from './lib/changes.js'
+
 // The XPath log's records: an XPathRequest completed, its history with the
 // request that made it ({ mrepo, offset, number }) and its command
 // (base-docs-xpath, "Single access point"; haiccing/base-package-runtime's
@@ -120,10 +126,6 @@ function keep (ctx, held, request, command, warn) {
     for (const x of all) log.create(offset => xpathRecordOf(x.complete(), request, command, offset))
   } catch (err) { warn('warn', 'xpath.log', `Its XPath requests not kept: ${err.message}.`) }
 }
-import { from, ROOT } from 'mycelium-uri'
-import { pass } from './lib/remote.js'
-import { park } from './lib/wait.js'
-import { changes } from './lib/changes.js'
 
 // What a request lists of one target's changes at most: beyond it, a count.
 export const LISTED = 100

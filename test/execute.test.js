@@ -65,6 +65,13 @@ const actions = {
       await first.take(1)
       return `Asked: ${all.map(r => r.at).join(', ')}.`
     },
+    // read, then failed; read, then waiting on a job
+    askBreak: async (exec) => { await (await exec.xpath('main/*')).all(); throw new Error('broken after reading') },
+    askWait: async (exec) => {
+      if (exec.resumed) return 'Waited.'
+      await (await exec.xpath('main/*')).take(1)
+      return exec.wait(async () => 'Done.')
+    },
     // the xpath layers read: not kept
     logread: async (exec) => { await (await exec.xpath('xpath/log/*')).all(); return 'Read the log.' },
     // a job that attaches; resumed with its value
@@ -144,7 +151,7 @@ test('failed: what stopped it said, its causes; nothing of it kept; an action th
   t.alike([r.processing.changed, r.processing.metrics.puts], [[], 1], 'nothing changed; its metrics still its own')
   t.alike((await own(ctx, 'note/quiet .')).returned.message, 'Failed, nothing of it kept.\nnothing said: note/quiet answers with what happened, in words', 'an action says what happened')
   t.alike((await own(ctx, 'note/old .')).returned.message, 'Failed, nothing of it kept.\nnot a log entry: note.old.old (what happened, said: a line)', 'a log entry is a line')
-  t.alike((await own(ctx, 'note/nope .')).returned.message, 'Refused, nothing run.\nno action: note nope (ask, attach, both, break, carry, garbled, get, job, later, logread, many, noted, notedLater, old, passes, put, quiet, reads, relay, spoil, there, twice)', 'an action there is none of: refused')
+  t.alike((await own(ctx, 'note/nope .')).returned.message, 'Refused, nothing run.\nno action: note nope (ask, askBreak, askWait, attach, both, break, carry, garbled, get, job, later, logread, many, noted, notedLater, old, passes, put, quiet, reads, relay, spoil, there, twice)', 'an action there is none of: refused')
 })
 
 test('from the inbox: nothing of activation, no gate for now: run, sent back', async (t) => {
@@ -340,4 +347,28 @@ test('exec.xpath: none kept where there is no folder for it, or no checkpoint (g
     t.is(r.returned.status, 'done', `${JSON.stringify(given)}: done`)
     t.alike(streamOf(join(dir, XPATH_LOG)).list(), [], 'nothing written')
   }
+})
+
+test('exec.xpath: kept before the request\'s own record, failed and waiting too; one that cannot be written said in its log, the request as it was', async (t) => {
+  const ctx = await mrepo(t)
+  const log = () => { const l = streamOf(join(ctx.dir, XPATH_LOG)); return l.list({ ascending: true }).map(o => l.read(o)) }
+  await own(ctx, 'note/put a hello')
+  await own(ctx, 'note/put b hello')
+  const broke = await own(ctx, 'note/askBreak .')
+  t.is(broke.returned.status, 'failed', 'failed')
+  t.alike(log().map(k => [k.value.command, k.value.ended]), [['note/askBreak .', 'read']], 'its XPathRequest kept')
+  const { name } = await internal(ctx, 'note/askWait .')
+  await pass(ctx)
+  t.alike(log().map(k => [k.value.command, k.value.request.offset, k.value.ended]).at(-1), ['note/askWait .', name, 'left'], 'waiting on a job: kept as it parked')
+  await pass(ctx)
+  t.is((await layer(ctx, DONE).read(name)).value.returned.message, 'Waited.', 'resumed, done')
+  t.is(log().length, 2, 'resumed without reading: nothing more')
+  // the log's folder not writable: a file where its folder would be
+  const other = await mrepo(t, 'y')
+  await own(other, 'note/put a hello')
+  mkdirSync(join(other.dir, 'xpath'), { recursive: true })
+  fs.writeFileSync(join(other.dir, XPATH_LOG), 'not a folder')
+  const r = await own(other, 'note/ask .')
+  t.is(r.returned.status, 'done', 'the request as it was: done')
+  t.ok(lines(r).some(([level, event, line]) => level === 'warn' && event === 'xpath.log' && line.startsWith('Its XPath requests not kept:')), 'said in its log')
 })
