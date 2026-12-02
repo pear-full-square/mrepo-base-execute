@@ -54,6 +54,8 @@ const actions = {
     },
     // a value of a type the mrepo does not hold (its type requested first); and a job's
     noted: async () => ({ message: 'Noted.', attachments: [{ name: 'the note', type: 'haiccing/x/note', value: { text: 'hi' } }] }),
+    // a type requested by the action itself, through the runtime's handler on its view, then read there
+    asks: async (exec) => { await exec.runtime.requestTypes(['haiccing/x/note']); return `Held: ${exec.runtime.types.type('haiccing/x/note').name}.` },
     notedLater: async (exec) => {
       if (exec.resumed) return { message: 'Noted later.', attachments: exec.resumed.attachments }
       return exec.wait(async () => ({ message: 'Done.', attachments: [{ name: 'the note', type: 'haiccing/x/note', value: { text: 'later' } }] }))
@@ -164,7 +166,7 @@ test('failed: what stopped it said, its causes; nothing of it kept; an action th
   t.alike([r.processing.changed, r.processing.metrics.puts], [[], 1], 'nothing changed; its metrics still its own')
   t.alike((await own(ctx, 'note/quiet .')).returned.message, 'Failed, nothing of it kept.\nnothing said: note/quiet answers with what happened, in words', 'an action says what happened')
   t.alike((await own(ctx, 'note/old .')).returned.message, 'Failed, nothing of it kept.\nnot a log entry: note.old.old (what happened, said: a line)', 'a log entry is a line')
-  t.alike((await own(ctx, 'note/nope .')).returned.message, 'Refused, nothing run.\nno action: note nope (ask, askBreak, askWait, attach, both, break, carry, garbled, get, job, later, latest, logread, many, noted, notedLater, notes, old, passes, put, quiet, reads, relay, spoil, stored, there, twice)', 'an action there is none of: refused')
+  t.alike((await own(ctx, 'note/nope .')).returned.message, 'Refused, nothing run.\nno action: note nope (ask, askBreak, askWait, asks, attach, both, break, carry, garbled, get, job, later, latest, logread, many, noted, notedLater, notes, old, passes, put, quiet, reads, relay, spoil, stored, there, twice)', 'an action there is none of: refused')
 })
 
 test('from the inbox: nothing of activation, no gate for now: run, sent back', async (t) => {
@@ -292,6 +294,9 @@ test('a type its value needs and the mrepo does not hold: requested first (ctx.r
   await own(ctx, 'note/noted .')
   await own(ctx, 'note/passes . note/carry .')
   t.alike(asked, [[], []], 'held: none asked; a wrapper passed on: none')
+  asked.length = 0
+  const own_ = await own(ctx, 'note/asks .')
+  t.alike([asked[0], own_.returned.message], [['haiccing/x/note'], 'Held: haiccing.x.note.'], 'an action asks for a type itself (exec.runtime.requestTypes, the runtime\'s), then reads it (exec.runtime.types)')
   // in a job: requested where the job writes it
   ctx.types = types
   asked.length = 0
